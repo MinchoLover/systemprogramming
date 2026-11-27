@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "lldb",
+      "request": "launch",
+      "args": [],
+      "cwd": "/Users/jeongminchan/.codex/.chatgpt-projects/g-p-6ab2103cae288191bade28af30ec39c3/output/mini-shell",
+      "program": "/Users/jeongminchan/.codex/.chatgpt-projects/g-p-6ab2103cae288191bade28af30ec39c3/output/mini-shell/build/Debug/outDebug"
+    }
+  ]
+}
