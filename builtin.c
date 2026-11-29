@@ -19,7 +19,10 @@ int builtin_command(char **argv)
     }
 
     if (strcmp(argv[0], "DIR") == 0) {
-        /* TODO: DIR 인자 검사 */
+        if (argv[1] != NULL && argv[2] != NULL) {
+            fputs("usage: DIR [path]\n", stderr);
+            return 1;
+        }
         command_dir(argv[1]);
         return 1;
     }
