@@ -14,9 +14,53 @@ make clean
 | --- | --- | --- |
 | 민찬 | `shellex.c` | `main`, `eval`, `parseline`과 전경 외부 명령 실행 |
 | 민찬 | `alarm.c` | `setup_signals`, `command_alarm`, 파일 내부의 `alarm_handler` |
-| 팀원 | `builtin.c` | `builtin_command`의 `cd`, `exit`, `logout`, `DIR` 분기 |
-| 팀원 | `dir.c` | `command_dir`와 `display_file_info` |
+| 혁진 | `builtin.c` | `builtin_command`의 `cd`, `exit`, `logout`, `DIR` 분기 |
+| 혁진 | `dir.c` | `command_dir`와 `display_file_info` |
 | 공통 | `shell.h`, `Makefile` | 호출 규약과 빌드 |
+
+## 파일 구성
+
+```text
+.
+├── Makefile      빌드(make)와 정리(make clean) 규칙, 실행 파일 minishell 생성
+├── shell.h       공통 상수(MAXLINE, MAXARGS)와 모든 함수 선언
+├── shellex.c     main, eval, parseline: 입력 반복, 단어 나누기, 명령 분기, 외부 명령 실행
+├── alarm.c       setup_signals, alarm_handler, command_alarm: 신호 처리와 ALARM
+├── builtin.c     builtin_command: cd, exit, logout, DIR 인자 검사
+└── dir.c         command_dir, display_file_info: DIR 디렉터리 출력
+```
+
+모든 `.c` 파일은 `shell.h`를 포함해 다른 파일의 함수를 호출한다. `alarm_handler`는 `static`이라 `alarm.c` 안에서만 보인다.
+
+## 함수 호출 그래프
+
+직접 작성한 함수 사이의 호출 관계다. 
+
+                  main
+      ┌─────────────┴─────────────┐
+setup_signals                   eval
+      ┌───────────────┬───────────┴──────┬─────────────────────┐
+  parseline     command_alarm     builtin_command     fork/execvp/waitpid
+                      │                  │
+                alarm_handler       command_dir
+                                         │
+                                 display_file_info
+
+
+
+함수별로 사용하는 라이브러리 함수와 시스템 호출은 다음과 같다.
+
+| 함수 | 파일 | 호출하는 라이브러리 함수·시스템 호출 |
+| --- | --- | --- |
+| `main` | `shellex.c` | `printf`, `fflush`, `fgets` |
+| `eval` | `shellex.c` | `strcpy`, `strcmp`, `fork`, `signal`, `execvp`, `perror`, `_exit`, `waitpid` |
+| `parseline` | `shellex.c` | `strchr`, `strcspn`, `strcmp` |
+| `setup_signals` | `alarm.c` | `signal` |
+| `alarm_handler` | `alarm.c` | `write` |
+| `command_alarm` | `alarm.c` | `strchr`, `strlen`, `atoi`, `alarm` |
+| `builtin_command` | `builtin.c` | `strcmp`, `getenv`, `chdir`, `perror`, `fprintf`, `exit` |
+| `command_dir` | `dir.c` | `opendir`, `readdir`, `closedir`, `perror` |
+| `display_file_info` | `dir.c` | `snprintf`, `lstat`, `localtime`, `strftime`, `printf`, `perror`, `fprintf` |
 
 ## 참고한 강의자료
 
@@ -41,28 +85,5 @@ make clean
 - `ALARM min:sec`의 분과 초는 각각 0~59다. 생략 시 10초다. `ALARM 0:1`과 `ALARM`에서 시간이 지나면 `Alarm Arrived!!`가 나오는지 본다. 범위 밖 입력도 따로 확인한다.
 - 터미널에서 Ctrl+C와 Ctrl+Z를 눌러 셸이 계속 동작하는지 본다. 가산점은 Ctrl+C로 전경 자식만 종료되는지 확인한다.
 
-## 팀 합의가 필요한 항목
 
-| 항목 | 논의할 선택 |
-| --- | --- |
-| DIR 실행 뒤 작업 디렉터리 | 호출 당시 위치를 유지할지, 지정 경로로 바꿀지. 과제의 `(cd path ; ls -l)` 표현과 채점 예시 확인. |
-| DIR 경로 생략·숨김 항목 | 경로 생략 시 오류 또는 현재 디렉터리. 숨김 이름의 포함 여부와 `.`·`..` 제외 규칙. |
-| ALARM 재설정·`0:0` | 기존 예약이 있을 때 새 예약으로 교체할지. 명세 범위에 포함된 `0:0`의 알림 시점을 과제 예시에서 확인. |
-| 오류·추가 인자 | 잘못된 경로와 형식, 초과 인자의 메시지. 명세 목록 밖 외부 명령을 허용할지. |
 
-## AI 사용과 수정·검증 기록
-
-과제 원문은 AI가 만든 코드를 수정 없이 그대로 사용하는 것을 금지한다. 각자 맡은 부분을 구현한 뒤 수정 내용과 실행 결과를 적는다.
-
-| 담당 | AI 도움 범위 | 직접 수정한 내용과 이유 | 실행한 명령·환경·실제 결과 |
-| --- | --- | --- | --- |
-| 초기 골격 | Codex가 파일을 나누고 파서 경계 처리, TODO, Makefile, README 초안을 작성했다. 주석과 README도 다듬었다. | 팀원 구현 전 | 아래 골격 검증 기록 |
-| 민찬 | 구현 시 기록 | 구현 시 기록 | 실행 후 기록 |
-| 팀원 | 구현 시 기록 | 구현 시 기록 | 실행 후 기록 |
-
-### 골격 검증 기록
-
-- 2026-11-27 macOS, Apple Clang 17, GNU Make 3.81에서 `make`와 `make clean`을 실행했다. 실행 파일 생성과 정리를 확인했다.
-- 실행 파일에 입력을 보내 `% ` 프롬프트, 빈 입력, EOF, 전경 전용 정책, 명령별 TODO 분기를 확인했다.
-- `-std=c11 -Wall -Wextra -Werror -pedantic`으로도 빌드했다. 파서를 직접 호출해 전경·`&` 반환값, 개행 없는 입력, 127개 토큰 허용과 128개 토큰 거부를 확인했다.
-- 실제 외부 명령 실행, 내장 명령의 효과, DIR 출력, 알람 타이머, 터미널 시그널은 구현 후 검증 항목이다.
